@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traspasos - Zapatería Don David</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="assets/app.js"></script>
+</head>
+
+<body class="bg-don-fondo text-stone-800 font-sans min-h-screen flex flex-col pb-16 md:pb-0" lang="es">
+    <header id="cab"></header>
+    <main id="v" class="mx-auto max-w-5xl space-y-4 p-4 py-8 flex-1 w-full"></main>
+    <script>
+        const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+        const tarj = "rounded-2xl border border-don-borde bg-white p-5 shadow-sm";
+        const inp = "mt-1 w-full rounded-xl border border-don-input bg-white px-3.5 py-2.5 text-sm";
+        const ok = panel('traspasos');
+        const TR = () => JL('tras', []), gtr = a => localStorage.setItem('tras', JSON.stringify(a));
+        const quien = () => ({ u: usrU(), nombre: nomU(usrU()), base: rolU() == 'admin' ? 'Todas' : sucDe(usrU()) });
+        const CE = { 'En tránsito': 'bg-amber-100 text-amber-900', Recibido: 'bg-emerald-100 text-emerald-900', Cancelado: 'bg-red-100 text-red-900' };
+        const origen = () => sucU() || document.getElementById('so').value;
+        function err(m) { const e = document.getElementById('err'); e.textContent = m; e.classList.remove('hidden'); }
+        function opcSku() {
+            const o = origen();
+            document.getElementById('sk').innerHTML = P.filter(p => pares(p, o) > 0).map(p => `<option value="${p.sku}">${esc(p.sku)} · ${esc(p.n)}</option>`).join('') || '<option value="">Sin existencia en esa sucursal</option>';
+            opcTalla(); opcRecibe();
+        }
+        function opcTalla() {
+            const o = origen(), sku = document.getElementById('sk').value;
+            document.getElementById('tl').innerHTML = sku ? Object.entries(STK[sku][o] || {}).filter(([t, q]) => q > 0).sort((a, b) => a[0] - b[0]).map(([t, q]) => `<option value="${t}">Talla ${t} (${q} disp)</option>`).join('') : '';
+        }
+        function opcRecibe() {
+            const d = document.getElementById('sd').value;
+            document.getElementById('rc').innerHTML = '<option value="">Cualquiera de la sucursal</option>' + Object.entries(USERS).filter(([u, v]) => v.suc && sucDe(u) == d).map(([u, v]) => `<option value="${esc(u)}">${esc(nomU(u))} (${ROLN[v.rol]})</option>`).join('');
+        }
+        function enviar(e) {
+            e.preventDefault();
+            const g = id => document.getElementById(id).value, o = origen(), d = g('sd'), sku = g('sk'), t = +g('tl'), n = Math.floor(+g('ct'));
+            if (!d) return err('Elige la sucursal destino.');
+            if (d == o) return err('El destino debe ser distinto al origen.');
+            if (!sku || !t) return err('Elige modelo y talla con existencia.');
+            if (!(n >= 1)) return err('La cantidad debe ser al menos 1.');
+            if (n > qty(sku, o, t)) return err('Solo hay ' + qty(sku, o, t) + ' par(es) de esa talla en ' + o + '.');
+            const p = P.find(x => x.sku == sku), q = quien(), L = TR(), id = 'T-' + String(L.length + 1).padStart(3, '0');
+            const para = g('rc');
+            L.push({ id, f: Date.now(), o, d, sku, n: p.n, talla: t, cant: n, nota: g('nt').trim(), estado: 'En tránsito', env: q, para });
+            gtr(L); ajusta(sku, o, t, -n);
+            mov(p, o, t, 'Traspaso', `Envío ${id}: sale de ${o} hacia ${d}`, n, { dest: d, recibe: para ? nomU(para) : '' });
+            location.reload();
+        }
+        function recibir(id) {
+            const L = TR(), x = L.find(a => a.id == id), q = quien();
+            x.estado = 'Recibido'; x.rec = { ...q, f: Date.now() }; gtr(L); ajusta(x.sku, x.d, x.talla, +x.cant);
+            mov(P.find(p => p.sku == x.sku), x.d, x.talla, 'Traspaso', `Recepción ${id}: llegó a ${x.d} desde ${x.o}`, x.cant, { dest: x.d, origenSuc: x.o });
+            location.reload();
+        }
+        function cancelar(id) {
+            if (!confirm('¿Cancelar este traspaso? Los pares regresan a ' + TR().find(a => a.id == id).o + '.')) return;
+            const L = TR(), x = L.find(a => a.id == id), q = quien();
+            x.estado = 'Cancelado'; x.can = { ...q, f: Date.now() }; gtr(L); ajusta(x.sku, x.o, x.talla, +x.cant);
+            mov(P.find(p => p.sku == x.sku), x.o, x.talla, 'Traspaso', `Cancelación ${id}: regresan a ${x.o}`, x.cant, { dest: x.d });
+            location.reload();
+        }
+        if (ok) {
+            const adm = rolU() == 'admin', L = TR().slice().reverse(), hay = L.filter(x => x.estado == 'En tránsito').length;
+            const f = (w) => `${esc(w.nombre)} (${esc(w.u)}${w.base ? ' · base: ' + esc(w.base) : ''})`;
+            document.getElementById('v').innerHTML = `<div><h1 class="text-2xl font-bold text-amber-900">Traspasos entre sucursales</h1><p class="mt-1 text-sm text-stone-600">Al enviar, los pares salen de la sucursal origen y quedan <b>en tránsito</b>. Solo suman al destino cuando alguien de allá confirma la recepción.</p></div>
+            <form onsubmit="enviar(event)" class="${tarj} grid gap-3 sm:grid-cols-2">
+                <h2 class="sm:col-span-2 text-lg font-bold text-amber-900">Nuevo envío</h2>
+                <p id="err" role="alert" class="hidden sm:col-span-2 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 font-medium"></p>
+                <div><label for="so" class="block text-xs font-semibold text-stone-600 uppercase">Sucursal origen</label><select id="so" onchange="opcSku()" class="${inp}" ${adm ? '' : 'disabled'}>${SUC.map(s => `<option ${s == (sucU() || SUC[0]) ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>
+                <div><label for="sd" class="block text-xs font-semibold text-stone-600 uppercase">Sucursal destino</label><select id="sd" onchange="opcRecibe()" class="${inp}"><option value="">Selecciona destino</option>${SUC.map((s, i) => act(i) ? `<option>${esc(s)}</option>` : '').join('')}</select></div>
+                <div><label for="sk" class="block text-xs font-semibold text-stone-600 uppercase">Modelo</label><select id="sk" onchange="opcTalla()" class="${inp}"></select></div>
+                <div><label for="tl" class="block text-xs font-semibold text-stone-600 uppercase">Talla</label><select id="tl" class="${inp}"></select></div>
+                <div><label for="ct" class="block text-xs font-semibold text-stone-600 uppercase">Pares</label><input id="ct" type="number" min="1" value="1" class="${inp}"></div>
+                <div><label for="rc" class="block text-xs font-semibold text-stone-600 uppercase">Para (empleado que recibe)</label><select id="rc" class="${inp}"></select></div>
+                <div class="sm:col-span-2"><label for="nt" class="block text-xs font-semibold text-stone-600 uppercase">Nota (opcional)</label><input id="nt" placeholder="Ej. lo lleva Pedro en la tarde" class="${inp}"></div>
+                <button class="sm:col-span-2 rounded-xl bg-amber-800 px-5 py-3 text-sm font-semibold text-white hover:bg-amber-900 transition">Enviar traspaso</button>
+            </form>
+            <h2 class="font-bold text-amber-900 pt-2">Historial ${hay ? `<span class="text-xs bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">${hay} en tránsito</span>` : ''}</h2>` +
+                (L.map(x => `<article class="${tarj} space-y-2 text-sm"><div class="flex flex-wrap justify-between gap-2"><div>
+                <p class="text-xs font-semibold text-amber-800">${x.id} · ${new Date(x.f).toLocaleString('es-MX')}</p>
+                <p class="font-bold">${esc(x.n)} · talla ${x.talla} × ${x.cant}</p>
+                <p class="text-xs text-stone-600"><b>${esc(x.o)}</b> → <b>${esc(x.d)}</b>${x.para ? ' · para ' + esc(nomU(x.para)) : ''}</p>
+                <p class="text-xs text-stone-600">Envió: ${f(x.env)}</p>
+                ${x.rec ? `<p class="text-xs text-stone-600">Recibió: ${f(x.rec)} · ${new Date(x.rec.f).toLocaleString('es-MX')}</p>` : ''}
+                ${x.can ? `<p class="text-xs text-stone-600">Canceló: ${f(x.can)}</p>` : ''}
+                ${x.nota ? `<p class="text-xs">Nota: ${esc(x.nota)}</p>` : ''}</div>
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full h-fit ${CE[x.estado]}">${x.estado}</span></div>
+                ${x.estado == 'En tránsito' ? `<div class="flex flex-wrap gap-2">${adm || sucU() == x.d ? `<button onclick="recibir('${x.id}')" class="text-xs font-semibold border border-amber-800 text-amber-900 rounded-lg px-3 py-2 hover:bg-amber-100">Confirmar recepción en ${esc(x.d)}</button>` : `<span class="text-xs text-stone-600">La recepción la confirma alguien en ${esc(x.d)} (cambia “Trabajando en” si estás cubriendo).</span>`}${adm || sucU() == x.o ? `<button onclick="cancelar('${x.id}')" class="text-xs font-semibold border border-red-300 text-red-800 rounded-lg px-3 py-2">Cancelar envío</button>` : ''}</div>` : ''}</article>`).join('')
+                    || `<div class="${tarj} text-center text-sm text-stone-600">Aún no hay traspasos.</div>`);
+            opcSku();
+        }
+    </script>
+</body>
+
+</html>

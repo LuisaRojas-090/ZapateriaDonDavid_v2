@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apartar -
+        Zapatería Don David</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="assets/app.js"></script>
+</head>
+
+<body class="bg-don-fondo text-stone-800 font-sans min-h-screen flex flex-col pb-16 md:pb-0">
+    <header id="cab"></header>
+    <main id="m" class="max-w-xl mx-auto w-full px-4 py-6 flex-1 space-y-4"></main>
+    <script>shell('c');
+        const q = new URLSearchParams(location.search), p = P.find(x => x.sku == q.get('sku')), u = sessionStorage.getItem('usuario');
+        const caja = h => `<section class="bg-white border border-don-borde rounded-2xl p-5 shadow-sm space-y-4">${h}</section>`, S = 'w-full border border-don-input rounded-lg px-3 py-2.5 text-sm bg-white mt-1';
+        const pasos = n => `<ol class="flex text-xs font-semibold gap-2">${['1 Producto', '2 Resumen', '3 WhatsApp'].map((t, i) => `<li class="flex-1 text-center py-1.5 rounded-full ${i + 1 == n ? 'bg-amber-800 text-white' : i + 1 < n ? 'bg-amber-200 text-amber-950' : 'bg-white border border-don-input'}">${t}</li>`).join('')}</ol>`;
+        revisa(); let d = {};
+        if (!p) $('m').innerHTML = caja('<p class="font-bold">Elige primero un modelo.</p><a class="underline" href="catalogo.html">Ir al catálogo</a>');
+        else if (!u) $('m').innerHTML = caja(`<h1 class="font-bold text-amber-900">Inicia sesión para apartar</h1><p class="text-sm text-stone-600">Puedes ver el catálogo sin cuenta; para apartar necesitas iniciar sesión.</p><a class="block text-center bg-amber-800 text-white font-semibold py-3 rounded-xl" href="inicio_sesion.html?next=${encodeURIComponent('apartado.html' + location.search)}">Iniciar sesión</a>`);
+        else if (sessionStorage.getItem('rol') != 'cliente') $('m').innerHTML = caja('<h1 class="font-bold text-amber-900">Solo los clientes pueden apartar</h1><p class="text-sm text-stone-600">Estás con una cuenta del personal. Entra con una cuenta de cliente.</p><button onclick="salir()" class="w-full bg-amber-800 text-white font-semibold py-3 rounded-xl">Cerrar sesión</button>');
+        else if (bloq(u)) $('m').innerHTML = caja(`<h1 class="font-bold text-red-800">Tu cuenta está bloqueada para apartar</h1><p class="text-sm">Motivo: ${bloq(u).motivo}</p><p class="text-xs text-stone-600">Acude a una sucursal para que el administrador revise tu caso.</p>`);
+        else p1();
+        function p1() {
+            const z0 = +q.get('talla') || p.t[0]; $('m').innerHTML = pasos(1) + caja(`<p class="font-bold">${p.n} <span class="text-xs font-normal text-stone-600">${p.sku}</span></p>
+            <div class="grid grid-cols-2 gap-3"><div><label for="tz" class="text-xs font-semibold uppercase text-stone-600">Talla</label><select id="tz" class="${S}">${p.t.filter(t => tiene(p, t)).map(t => `<option ${t == z0 ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div><label for="ct" class="text-xs font-semibold uppercase text-stone-600">Cantidad</label><input id="ct" type="number" min="1" max="5" value="1" class="${S}"></div></div>
+            <div><label for="sc" class="text-xs font-semibold uppercase text-stone-600">Sucursal donde recogerlo</label><select id="sc" class="${S}"></select></div>
+            <button onclick="p2()" class="w-full bg-amber-800 text-white font-semibold py-3 rounded-xl">Continuar</button>`);
+            $('tz').onchange = ramas; ramas()
+        }
+        function ramas() { const z = +$('tz').value; $('sc').innerHTML = SUC.map((s, i) => act(i) && p.s[i].includes(z) ? `<option value="${i}">${s}</option>` : '').join('') }
+        function p2() {
+            d = { talla: +$('tz').value, cant: Math.min(5, Math.max(1, +$('ct').value || 1)), suc: SUC[+$('sc').value] }; const tot = p.p * d.cant;
+            $('m').innerHTML = pasos(2) + caja(`<p class="font-bold">Resumen</p><dl class="text-sm space-y-1.5"><div class="flex justify-between"><dt>${p.n} · talla ${d.talla} × ${d.cant}</dt><dd>${$$(tot)}</dd></div><div class="flex justify-between"><dt>Sucursal</dt><dd>${d.suc}</dd></div><div class="flex justify-between font-bold"><dt>Anticipo (${ANTICIPO_PCT}%)</dt><dd>${$$(ant(p.p, d.cant))}</dd></div><div class="flex justify-between"><dt>Fecha límite para recoger</dt><dd>${new Date(Date.now() + PLAZO * DIA).toLocaleDateString('es-MX')}</dd></div></dl>
+            <p class="text-xs text-stone-600 bg-don-claro rounded-lg p-3">El plazo es de ${PLAZO} días (hasta ${PLAZO_MAX} si la sucursal lo autoriza). Si no lo recoges a tiempo, el apartado vence. El anticipo sugerido es de ${ANTICIPO_PCT}% (la sucursal acepta como mínimo ${ANTICIPO_MIN_PCT}%) y se entrega en sucursal.</p>
+            <div class="flex gap-2"><button onclick="p1()" class="flex-1 border border-amber-800 text-amber-900 font-semibold py-3 rounded-xl">Atrás</button><button id="go" onclick="reg()" class="flex-1 bg-amber-800 disabled:bg-stone-400 text-white font-semibold py-3 rounded-xl">Registrar solicitud</button></div>`)
+        }
+        function reg() {
+            if (bloq(u)) { location.reload(); return } $('go').disabled = true; const A = ls();
+            let a = A.find(x => x.u == u && x.sku == p.sku && x.talla == d.talla && x.suc == d.suc && ['Registrada', 'WhatsApp abierto', 'Confirmada', 'Apartado'].includes(x.estado)), dup = !!a;
+            if (!a) { a = { id: 'AP-' + Date.now().toString(36).toUpperCase(), u, sku: p.sku, n: p.n, ...d, tot: p.p * d.cant, ant: ant(p.p, d.cant), estado: 'Registrada', f: Date.now(), lim: Date.now() + PLAZO * DIA, ext: 0 }; A.push(a); gd(A) }
+            p3(a, dup)
+        }
+        function p3(a, dup) {
+            const wa = a.estado != 'Registrada', li = (o, t, n) => `<li class="flex gap-2 text-sm"><span>${o ? '✅' : '⬜'}</span><span>${t}${n ? `<br><span class="text-xs text-stone-600">${n}</span>` : ''}</span></li>`;
+            $('m').innerHTML = pasos(3) + caja(`<h1 class="font-bold text-amber-900">${dup ? 'Ya tenías esta solicitud' : 'Solicitud registrada'} · ${a.id}</h1>
+            <ul class="space-y-2">${li(1, 'Solicitud registrada', 'Demo: se guarda solo en este navegador.')}${li(wa, 'WhatsApp abierto', 'Abrirlo no significa que el mensaje se envió.')}${li(0, 'Mensaje enviado', 'No se puede verificar desde esta página.')}${li(['Confirmada', 'Apartado', 'Recogido'].includes(a.estado), 'Confirmada por el vendedor', 'Falta el anticipo de ' + $$(a.ant) + ' en sucursal.')}</ul>
+            <button onclick="wapp('${a.id}')" class="w-full bg-amber-800 text-white font-semibold py-3 rounded-xl">Abrir WhatsApp con el mensaje</button><a href="mis-apartados.html" class="block text-center text-sm underline text-amber-800">Ver mis apartados</a>`)
+        }
+        function wapp(id) {
+            const A = ls(), a = A.find(x => x.id == id); if (a.estado == 'Registrada') a.estado = 'WhatsApp abierto'; gd(A);
+            window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hola, soy ${a.u}. Quiero apartar: ${a.n} (${a.sku}), talla ${a.talla}, ${a.cant} par(es), sucursal ${a.suc}. Folio ${a.id}. Anticipo ${ANTICIPO_PCT}%: ${$$(a.ant)}.`)}`, '_blank'); p3(a, false)
+        }
+    </script>
+</body>
+
+</html>

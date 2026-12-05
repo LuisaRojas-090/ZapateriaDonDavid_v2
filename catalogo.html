@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo - Zapatería Don David</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/app.js"></script>
+</head>
+
+<body class="bg-don-fondo text-stone-800 font-sans min-h-screen flex flex-col pb-16 md:pb-0">
+  <header id="cab"></header>
+  <main class="max-w-6xl mx-auto w-full px-4 py-6 flex-1 flex gap-6 items-start">
+    <aside id="pf" class="hidden md:block"></aside>
+    <section class="flex-1 min-w-0 space-y-3">
+      <div class="flex gap-2"><label for="q" class="sr-only">Buscar</label><input id="q" type="search"
+          placeholder="Buscar modelo, material o SKU"
+          class="flex-1 border border-don-input rounded-xl px-4 py-2.5 text-sm bg-white">
+        <button onclick="abre()" class="md:hidden bg-amber-800 text-white text-sm font-semibold px-4 rounded-xl">Filtros
+          <span id="nf"></span></button>
+      </div>
+      <div id="act" class="flex flex-wrap gap-2"></div>
+      <div class="flex items-center justify-between gap-2">
+        <p id="n" aria-live="polite" class="text-sm font-semibold text-stone-700"></p>
+        <label class="text-xs text-stone-600">Ordenar <select id="ord"
+            class="border border-don-input rounded-lg px-2 py-1.5 text-sm bg-white">
+            <option value="v">Más vendidos</option>
+            <option value="a">Precio: menor a mayor</option>
+            <option value="d">Precio: mayor a menor</option>
+            <option value="n">Nombre A-Z</option>
+          </select></label>
+      </div>
+      <div id="rej" class="grid grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+  </main>
+  <script>shell('c');
+    const BASE = 'md:block md:w-64 md:shrink-0 md:self-start md:sticky md:top-20 md:bg-white md:border md:border-don-borde md:rounded-2xl md:p-4 space-y-5';
+    const F = { q: '', cat: [], gen: [], mat: [], mar: [], tal: [], suc: [], min: '', max: '', solo: false, top: false, ord: 'v' };
+    const U = new URLSearchParams(location.search), L = k => (U.get(k) || '').split(',').filter(Boolean), opc = (k, f) => [...new Set(P.map(f))];
+    const MAR = opc('', p => p.b), CAT = opc('', p => p.c), GEN = opc('', p => p.g), MAT = opc('', p => p.m), TAL = [...Array(9)].map((_, i) => 22 + i);
+    const ci = (a, l) => l.filter(v => a.some(x => String(x).toLowerCase() == v.toLowerCase())).map(v => a.find(x => String(x).toLowerCase() == v.toLowerCase()));
+    F.q = U.get('buscar') || ''; F.cat = ci(CAT, L('cat').concat(L('categoria'))).map(String); F.gen = ci(GEN, L('gen')); F.mat = ci(MAT, L('mat')); F.mar = ci(MAR, L('marca'));
+    F.tal = L('tal').map(Number).filter(n => TAL.includes(n)).map(String); F.suc = ci(SUC, L('suc')); F.min = U.get('min') || ''; F.max = U.get('max') || ''; F.solo = U.get('solo') == '1'; F.top = U.get('top') == '1'; F.ord = U.get('ord') || 'v';
+    const grupo = (k, t, vals, f) => `<fieldset><legend class="text-xs font-semibold uppercase text-stone-600 mb-1.5">${t}</legend>${vals.map(v => `<label class="flex items-center gap-2 text-sm min-h-[34px]"><input type="checkbox" ${F[k].includes(String(v)) ? 'checked' : ''} onchange="tog('${k}','${v}')" class="accent-amber-800 w-4 h-4"> ${v} <span class="text-xs text-stone-500">(${P.filter(f(v)).length})</span></label>`).join('')}</fieldset>`;
+    function panel() {
+      $('pf').innerHTML = `<div class="flex items-center justify-between"><h2 class="font-bold text-amber-900">Filtros</h2><button onclick="limpiar()" class="text-xs text-amber-800 underline">Limpiar todo</button></div>
+      ${grupo('mar', 'Marca', MAR, v => p => p.b == v)}${grupo('cat', 'Categoría', CAT, v => p => p.c == v)}${grupo('gen', 'Género', GEN, v => p => p.g == v)}
+        <fieldset><legend class="text-xs font-semibold uppercase text-stone-600 mb-1.5">Talla (MX)</legend><div class="flex flex-wrap gap-1.5">${TAL.map(n => `<label class="cursor-pointer"><input type="checkbox" class="sr-only peer" ${F.tal.includes(String(n)) ? 'checked' : ''} onchange="tog('tal','${n}')"><span class="block min-w-[42px] text-center text-sm py-2 rounded-lg border border-don-input bg-white peer-checked:bg-amber-800 peer-checked:text-white peer-checked:border-amber-800 peer-focus-visible:ring-2 ring-amber-200">${n}</span></label>`).join('')}</div></fieldset>
+      ${grupo('suc', 'Disponible en sucursal', SUC.filter((s, i) => act(i)), v => p => p.s[SUC.indexOf(v)].length > 0)}${grupo('mat', 'Material', MAT, v => p => p.m == v)}
+        <fieldset><legend class="text-xs font-semibold uppercase text-stone-600 mb-1.5">Precio (MXN)</legend><div class="flex gap-2"><label class="flex-1 text-xs">Mínimo<input id="pmin" type="number" min="0" step="50" value="${F.min}" placeholder="${Math.min(...P.map(p => p.p))}" oninput="F.min=this.value;pintar()" class="w-full border border-don-input rounded-lg px-2 py-2 text-sm"></label><label class="flex-1 text-xs">Máximo<input id="pmax" type="number" min="0" step="50" value="${F.max}" placeholder="${Math.max(...P.map(p => p.p))}" oninput="F.max=this.value;pintar()" class="w-full border border-don-input rounded-lg px-2 py-2 text-sm"></label></div></fieldset>
+        <label class="flex items-center gap-2 text-sm"><input id="solo" type="checkbox" ${F.solo ? 'checked' : ''} onchange="F.solo=this.checked;pintar()" class="accent-amber-800 w-4 h-4"> Solo con existencia</label>
+        <label class="flex items-center gap-2 text-sm"><input id="top" type="checkbox" ${F.top ? 'checked' : ''} onchange="F.top=this.checked;pintar()" class="accent-amber-800 w-4 h-4"> Solo más vendidos</label>
+        <button onclick="cierra()" class="md:hidden w-full bg-amber-800 text-white font-semibold py-3 rounded-xl sticky bottom-2">Ver resultados</button>`}
+    function abre() { $('pf').className = 'fixed inset-0 z-50 overflow-y-auto bg-white p-5 ' + BASE.replace(/md:block /, '') }
+    function cierra() { $('pf').className = 'hidden ' + BASE }
+    function tog(k, v) { const a = F[k], i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1); pintar() }
+    function limpiar() { Object.assign(F, { q: '', cat: [], gen: [], mat: [], mar: [], tal: [], suc: [], min: '', max: '', solo: false, top: false }); $('q').value = ''; panel(); pintar() }
+    function quita(k, v) { if (Array.isArray(F[k])) F[k] = F[k].filter(x => x != v); else F[k] = typeof F[k] == 'boolean' ? false : ''; if (k == 'q') $('q').value = ''; if (k == 'pr') F.min = F.max = ''; panel(); pintar() }
+    function activos() {
+      const r = []; if (F.q) r.push(['q', '', '“' + F.q + '”']); for (const k of ['mar', 'cat', 'gen', 'mat', 'suc']) F[k].forEach(v => r.push([k, v, v])); F.tal.forEach(v => r.push(['tal', v, 'Talla ' + v]));
+      if (F.min || F.max) r.push(['pr', '', `Precio ${F.min ? 'desde ' + $$(+F.min) : ''} ${F.max ? 'hasta ' + $$(+F.max) : ''}`.trim()]); if (F.solo) r.push(['solo', '', 'Con existencia']); if (F.top) r.push(['top', '', 'Más vendidos']); return r
+    }
+    function coincide(p) {
+      const t = F.q.trim().toLowerCase(), pm = F.min === '' ? 0 : +F.min, px = F.max === '' ? 1e9 : +F.max;
+      if (t && !(p.n + p.sku + p.c + p.g + p.m + p.b).toLowerCase().includes(t)) return 0;
+      if (F.cat.length && !F.cat.includes(p.c) || F.gen.length && !F.gen.includes(p.g) || F.mat.length && !F.mat.includes(p.m) || F.mar.length && !F.mar.includes(p.b)) return 0;
+      if (p.p < pm || p.p > px || F.top && !p.top) return 0;
+      if (F.suc.length || F.tal.length || F.solo) {
+        const ids = F.suc.length ? F.suc.map(s => SUC.indexOf(s)) : SUC.map((_, i) => i).filter(act);   // existencia en alguna sucursal elegida y alguna talla elegida
+        if (!ids.some(i => F.tal.length ? F.tal.some(z => p.s[i].includes(+z)) : p.s[i].length > 0)) return 0
+      }
+      return 1
+    }
+    function pintar() {
+      F.ord = $('ord').value; const r = P.filter(coincide);
+      r.sort(F.ord == 'a' ? (x, y) => x.p - y.p : F.ord == 'd' ? (x, y) => y.p - x.p : F.ord == 'n' ? (x, y) => x.n.localeCompare(y.n) : (x, y) => (y.top || 0) - (x.top || 0));
+      const A = activos(); $('act').innerHTML = A.map(([k, v, t]) => `<button onclick="quita('${k}','${v}')" aria-label="Quitar filtro ${t}" class="text-xs font-semibold bg-amber-200 text-amber-950 rounded-full pl-3 pr-2 py-1.5">${t} ✕</button>`).join('');
+      $('nf').textContent = A.length ? `(${A.length})` : ''; $('n').textContent = `${r.length} de ${P.length} modelos`;
+      $('rej').innerHTML = r.map(card).join('') || `<div class="col-span-full bg-white border border-don-borde rounded-2xl p-8 text-center space-y-3"><p class="font-bold">Ningún modelo cumple todos los filtros</p><p class="text-sm text-stone-600">Quita alguno de los filtros activos o límpialos todos.</p><button onclick="limpiar()" class="bg-amber-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl">Limpiar filtros</button></div>`;
+      const u = new URLSearchParams(), s = (k, v) => v && v.length && u.set(k, [].concat(v).join(',')); s('buscar', F.q); s('cat', F.cat); s('gen', F.gen); s('mat', F.mat); s('marca', F.mar); s('tal', F.tal); s('suc', F.suc); s('min', F.min); s('max', F.max); if (F.solo) u.set('solo', 1); if (F.top) u.set('top', 1); if (F.ord != 'v') u.set('ord', F.ord);
+      history.replaceState(null, '', u.toString() ? '?' + u : location.pathname)
+    }
+    $('q').value = F.q; $('ord').value = F.ord; $('q').addEventListener('input', () => { F.q = $('q').value; pintar() }); $('ord').addEventListener('change', pintar);
+    cierra(); panel(); pintar();
+  </script>
+</body>
+
+</html>

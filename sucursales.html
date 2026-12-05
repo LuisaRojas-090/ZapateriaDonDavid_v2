@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sucursales - Zapatería Don David</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="assets/app.js"></script>
+</head>
+
+<body class="bg-don-fondo text-stone-800 font-sans min-h-screen flex flex-col pb-16 md:pb-0" lang="es">
+    <header id="cab"></header>
+    <main id="v" class="mx-auto max-w-5xl space-y-4 p-4 py-8 flex-1 w-full"></main>
+    <script>
+        const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+        const tarj = "rounded-2xl border border-don-borde bg-white p-5 shadow-sm";
+        const ok = panel('sucursales');
+        function togSuc(n) { const o = OFF(), i = o.indexOf(n); i < 0 ? o.push(n) : o.splice(i, 1); localStorage.setItem('suc_off', JSON.stringify(o)); location.reload(); }
+        function agregaSuc() {
+            const n = document.getElementById('nsuc').value.trim();
+            if (n.length < 2) return alert('Escribe el nombre de la sucursal.');
+            if (SUC.some(x => x.toLowerCase() == n.toLowerCase())) return alert('Esa sucursal ya existe.');
+            const e = JL('sucs_extra', []); e.push(n); localStorage.setItem('sucs_extra', JSON.stringify(e)); location.reload();
+        }
+        if (ok) {
+            document.getElementById('v').innerHTML = `<h1 class="text-2xl font-bold text-amber-900">Sucursales</h1>` +
+                SUC.map((s, i) => `<div class="${tarj} flex flex-wrap items-center justify-between gap-2"><div><p class="font-bold text-sm">${esc(s)}${i == 0 ? ' <span class="text-xs bg-amber-200 text-amber-950 px-1.5 rounded">Principal</span>' : ''}</p><p class="text-xs text-stone-600">${P.filter(p => pares(p, s) > 0).length} modelos con existencia</p></div>
+                    <div class="flex items-center gap-2"><span class="text-xs font-semibold px-2.5 py-1 rounded-full ${act(i) ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'}">${act(i) ? 'Activa' : 'Inactiva'}</span>${i ? `<button onclick="togSuc('${esc(s)}')" class="text-xs font-semibold border border-amber-800 text-amber-900 rounded-lg px-3 py-2">${act(i) ? 'Desactivar' : 'Activar'}</button>` : ''}</div></div>`).join('') +
+                `<div class="${tarj} space-y-2"><label for="nsuc" class="text-xs font-semibold uppercase text-stone-600">Nueva sucursal</label><div class="flex gap-2"><input id="nsuc" placeholder="Nombre comercial" class="flex-1 border border-don-input rounded-lg px-3 py-2 text-sm"><button onclick="agregaSuc()" class="bg-amber-800 text-white text-sm font-semibold px-4 rounded-lg">Agregar</button></div><p class="text-xs text-stone-600">Una sucursal inactiva no aparece para apartar ni cuenta en la disponibilidad pública.</p></div>
+                <p class="text-sm text-stone-600">Para crear encargados o vendedores y asignarles sucursal, ve a <a href="empleados.html" class="text-amber-800 font-semibold underline">Empleados</a>.</p>`;
+        }
+    </script>
+</body>
+
+</html>

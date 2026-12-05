@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informes y Reportes - Zapatería Don David</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="assets/app.js"></script>
+    <style>
+        @media print {
+
+            header,
+            .no-print {
+                display: none !important;
+            }
+
+            body {
+                background: #fff !important;
+            }
+
+            section,
+            .print-card {
+                break-inside: avoid;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-don-fondo text-stone-800 font-sans min-h-screen flex flex-col pb-16 md:pb-0">
+
+    <header id="cab"></header>
+
+    <main class="mx-auto max-w-7xl space-y-6 p-4 py-8 flex-1 w-full">
+        <div>
+            <h1 class="text-2xl font-bold text-amber-900">Panel de Informes y Reportes</h1>
+            <p class="mt-1 text-sm text-stone-600">Calculado con las ventas, apartados e inventario registrados en esta
+                demostración</p>
+        </div>
+
+        <section class="grid gap-4 sm:grid-cols-3">
+            <div class="rounded-2xl border border-don-borde bg-white p-5 shadow-sm">
+                <p class="border-b border-don-borde pb-2 text-xs font-semibold uppercase tracking-wide text-stone-600">
+                    Dinero Vendido Hoy</p>
+                <p id="kVend" class="mt-3 text-3xl font-bold text-amber-900">$0</p>
+            </div>
+            <div class="rounded-2xl border border-don-borde bg-white p-5 shadow-sm">
+                <p class="border-b border-don-borde pb-2 text-xs font-semibold uppercase tracking-wide text-stone-600">
+                    Productos en Apartado</p>
+                <p id="kApar" class="mt-3 text-3xl font-bold text-amber-900">0 pzas</p>
+            </div>
+            <div class="rounded-2xl border border-don-borde bg-white p-5 shadow-sm">
+                <p class="border-b border-don-borde pb-2 text-xs font-semibold uppercase tracking-wide text-stone-600">
+                    Alertas Stock Crítico</p>
+                <p id="kCrit" class="mt-3 text-3xl font-bold text-red-800">0</p>
+            </div>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <section class="rounded-2xl border border-don-borde bg-white p-6 shadow-sm">
+                <h2 class="text-lg font-bold text-amber-900 mb-3">Top 3 Más Vendidos</h2>
+                <div id="top" class="space-y-3"></div>
+            </section>
+
+            <section class="lg:col-span-2 rounded-2xl border border-don-borde bg-white p-6 shadow-sm">
+                <h2 class="text-lg font-bold text-amber-900 mb-3">Corte de Caja del Día</h2>
+                <div class="overflow-x-auto rounded-xl border border-don-borde">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-don-claro text-xs uppercase text-stone-600">
+                            <tr>
+                                <th class="p-3 font-semibold">Sucursal</th>
+                                <th class="p-3 font-semibold">Forma de Pago</th>
+                                <th class="p-3 font-semibold">Tickets</th>
+                                <th class="p-3 font-semibold text-right">Total Recaudado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corte" class="divide-y divide-don-borde"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section class="rounded-2xl border border-don-borde bg-white p-6 shadow-sm">
+                <h2 class="text-lg font-bold text-amber-900 mb-3">Ventas Realizadas Hoy</h2>
+                <div class="overflow-x-auto rounded-xl border border-don-borde max-h-80 overflow-y-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-don-claro text-xs uppercase text-stone-600 sticky top-0">
+                            <tr>
+                                <th class="p-3 font-semibold">Folio</th>
+                                <th class="p-3 font-semibold">Sucursal</th>
+                                <th class="p-3 font-semibold">Artículo / Talla</th>
+                                <th class="p-3 font-semibold">Cant</th>
+                                <th class="p-3 font-semibold text-right">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vHoy" class="divide-y divide-don-borde"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="rounded-2xl border border-don-borde bg-white p-6 shadow-sm">
+                <h2 class="text-lg font-bold text-amber-900 mb-3">Productos con Stock Crítico (≤ 3 pares)</h2>
+                <div class="overflow-x-auto rounded-xl border border-don-borde max-h-80 overflow-y-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-don-claro text-xs uppercase text-stone-600 sticky top-0">
+                            <tr>
+                                <th class="p-3 font-semibold">SKU</th>
+                                <th class="p-3 font-semibold">Modelo / Marca</th>
+                                <th class="p-3 font-semibold">Sucursal</th>
+                                <th class="p-3 font-semibold text-center">Stock Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="crit" class="divide-y divide-don-borde"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <section id="repVentas" class="rounded-2xl border border-don-borde bg-white p-6 shadow-sm space-y-4 print-card">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-amber-900">Reporte de ventas y más vendidos</h2>
+                    <p id="repInfo" class="text-xs text-stone-600"></p>
+                </div>
+                <div class="no-print flex flex-wrap items-end gap-2">
+                    <div>
+                        <label for="periodo"
+                            class="block text-xs font-semibold text-stone-600 uppercase mb-1">Periodo</label>
+                        <select id="periodo" onchange="pintarReporte()"
+                            class="rounded-xl border border-don-input bg-white px-3.5 py-2.5 text-sm">
+                            <option value="0">Hoy</option>
+                            <option value="7">Últimos 7 días</option>
+                            <option value="30">Últimos 30 días</option>
+                            <option value="all">Todo el historial</option>
+                        </select>
+                    </div>
+                    <button onclick="descargarExcel()"
+                        class="rounded-xl bg-amber-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-900 transition">Descargar
+                        Excel (CSV)</button>
+                    <button onclick="window.print()"
+                        class="rounded-xl border border-amber-800 px-4 py-2.5 text-sm font-semibold text-amber-900 hover:bg-amber-100 transition">Descargar
+                        PDF</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3 text-center">
+                <div class="rounded-xl bg-don-claro border border-don-borde p-3">
+                    <p id="rTot" class="text-xl font-bold text-amber-900">$0</p>
+                    <p class="text-xs text-stone-600 uppercase font-semibold">Vendido</p>
+                </div>
+                <div class="rounded-xl bg-don-claro border border-don-borde p-3">
+                    <p id="rTk" class="text-xl font-bold text-amber-900">0</p>
+                    <p class="text-xs text-stone-600 uppercase font-semibold">Tickets</p>
+                </div>
+                <div class="rounded-xl bg-don-claro border border-don-borde p-3">
+                    <p id="rPz" class="text-xl font-bold text-amber-900">0</p>
+                    <p class="text-xs text-stone-600 uppercase font-semibold">Pares</p>
+                </div>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-don-borde">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-don-claro text-xs uppercase text-stone-600">
+                        <tr>
+                            <th class="p-3 font-semibold">#</th>
+                            <th class="p-3 font-semibold">SKU</th>
+                            <th class="p-3 font-semibold">Modelo / Marca</th>
+                            <th class="p-3 font-semibold text-right">Pares</th>
+                            <th class="p-3 font-semibold text-right">Importe</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rank" class="divide-y divide-don-borde"></tbody>
+                </table>
+            </div>
+            <p class="no-print text-xs text-stone-600">Excel (CSV): se abre directamente en Excel con las ventas del
+                periodo y el ranking. PDF: se abre el cuadro de impresión; elige “Guardar como PDF”.</p>
+        </section>
+    </main>
+
+    <script>
+        const ok = panel('informes');
+        const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const vacio = (n, t) => `<tr><td colspan="${n}" class="p-4 text-xs text-center text-stone-600">${t}</td></tr>`;
+        if (ok) {
+            const V = VT().filter(v => enSuc(v.suc)), H = V.filter(v => hoy(v.f));
+            document.getElementById('kVend').textContent = $$(H.reduce((a, v) => a + v.total, 0));
+            document.getElementById('kApar').textContent = ls().filter(a => enSuc(a.suc) && ['Confirmada', 'Apartado'].includes(est(a))).reduce((n, a) => n + (+a.cant || 1), 0) + ' pzas';
+
+            const C = [];
+            P.forEach(p => SUC.forEach(s => { const n = pares(p, s); if (enSuc(s) && n > 0 && n <= 3) C.push({ p, s, n }); }));
+            document.getElementById('kCrit').textContent = C.length;
+            document.getElementById('crit').innerHTML = C.map(c => `<tr>
+                <td class="p-3 font-mono text-xs font-bold text-red-800">${esc(c.p.sku)}</td><td class="p-3 text-xs font-medium">${esc(c.p.n)} (${esc(c.p.b)})</td>
+                <td class="p-3 text-xs">${esc(c.s)}</td><td class="p-3 text-xs text-center font-bold bg-red-100 text-red-900 rounded">${c.n} pzas</td></tr>`).join('') || vacio(4, 'Sin alertas de stock crítico.');
+
+            const T = {};
+            V.forEach(v => v.items.forEach(i => { T[i.sku] = (T[i.sku] || 0) + i.cant; }));
+            document.getElementById('top').innerHTML = Object.entries(T).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([sku, n], k) => {
+                const p = P.find(x => x.sku === sku);
+                return `<div class="flex items-center justify-between p-3 rounded-xl bg-don-claro border border-don-borde"><div class="flex items-center gap-3">
+                    <span class="w-6 h-6 rounded-full bg-amber-800 text-white flex items-center justify-center text-xs font-bold">${k + 1}</span>
+                    <div><p class="text-xs font-bold font-mono text-amber-900">${esc(sku)}</p><p class="text-xs text-stone-600">${esc(p ? p.n : '')}</p></div></div>
+                    <span class="text-sm font-bold text-stone-800">${n} pzas</span></div>`;
+            }).join('') || '<p class="text-sm text-stone-600">Aún no hay ventas registradas. Se llenará al cobrar en Ventas o al recoger un apartado.</p>';
+
+            const G = {};
+            H.forEach(v => { const k = v.suc + '|' + v.pago; G[k] = G[k] || { s: v.suc, p: v.pago, n: 0, t: 0 }; G[k].n++; G[k].t += v.total; });
+            document.getElementById('corte').innerHTML = Object.values(G).map(g => `<tr>
+                <td class="p-3">${esc(g.s)}</td><td class="p-3"><span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded text-xs font-semibold">${esc(g.p)}</span></td>
+                <td class="p-3">${g.n}</td><td class="p-3 text-right font-bold text-amber-900">${$$(g.t)}</td></tr>`).join('') || vacio(4, 'Sin ventas hoy.');
+
+            document.getElementById('vHoy').innerHTML = H.flatMap(v => v.items.map(i => `<tr>
+                <td class="p-3 font-mono text-xs text-amber-900 font-bold">#${esc(v.id)}</td><td class="p-3 text-xs">${esc(v.suc)}</td>
+                <td class="p-3 text-xs">${esc(i.sku)} (Talla ${i.talla})</td><td class="p-3 text-xs">${i.cant} pza</td>
+                <td class="p-3 text-xs font-semibold text-right">${$$(i.pu * i.cant)}</td></tr>`)).join('') || vacio(5, 'Sin ventas hoy.');
+        }
+    </script>
+
+    <script>
+        function periodoVentas() {
+            const p = document.getElementById('periodo').value, ini = p === 'all' ? 0 : (p === '0' ? new Date().setHours(0, 0, 0, 0) : Date.now() - (+p) * DIA);
+            return VT().filter(v => enSuc(v.suc) && v.f >= ini);
+        }
+        function ranking(V) {
+            const R = {};
+            V.forEach(v => v.items.forEach(i => { const r = R[i.sku] = R[i.sku] || { sku: i.sku, n: i.n, pz: 0, imp: 0 }; r.pz += i.cant; r.imp += i.pu * i.cant; }));
+            return Object.values(R).sort((a, b) => b.pz - a.pz || b.imp - a.imp);
+        }
+        function pintarReporte() {
+            const V = periodoVentas(), R = ranking(V), sel = document.getElementById('periodo');
+            document.getElementById('repInfo').textContent = `${sel.options[sel.selectedIndex].text} · ${sucU() || 'Todas las sucursales'} · generado ${new Date().toLocaleString('es-MX')}`;
+            document.getElementById('rTot').textContent = $$(V.reduce((a, v) => a + v.total, 0));
+            document.getElementById('rTk').textContent = V.length;
+            document.getElementById('rPz').textContent = R.reduce((a, r) => a + r.pz, 0);
+            document.getElementById('rank').innerHTML = R.slice(0, 10).map((r, k) => {
+                const p = P.find(x => x.sku === r.sku);
+                return `<tr><td class="p-3 font-bold text-amber-900">${k + 1}</td><td class="p-3 font-mono text-xs">${esc(r.sku)}</td><td class="p-3 text-xs">${esc(r.n)}${p ? ' (' + esc(p.b) + ')' : ''}</td><td class="p-3 text-right font-semibold">${r.pz}</td><td class="p-3 text-right">${$$(r.imp)}</td></tr>`;
+            }).join('')
+                || vacio(5, 'Sin ventas en este periodo.');
+        }
+        function descargarExcel() {
+            const V = periodoVentas(), R = ranking(V), q = x => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"', L = [];
+            L.push([q('Zapatería Don David - Reporte de ventas')].join(','));
+            L.push([q('Periodo'), q(document.getElementById('periodo').selectedOptions[0].text), q('Sucursal'), q(sucU() || 'Todas')].join(','));
+            L.push(''); L.push(q('MÁS VENDIDOS'));
+            L.push(['Posición', 'SKU', 'Modelo', 'Marca', 'Pares', 'Importe'].map(q).join(','));
+            R.forEach((r, k) => { const p = P.find(x => x.sku === r.sku); L.push([k + 1, r.sku, r.n, p ? p.b : '', r.pz, r.imp].map(q).join(',')); });
+            L.push(''); L.push(q('VENTAS DEL PERIODO'));
+            L.push(['Folio', 'Fecha', 'Sucursal', 'SKU', 'Artículo', 'Talla', 'Cantidad', 'Subtotal', 'Forma de pago', 'Registró'].map(q).join(','));
+            V.forEach(v => v.items.forEach(i => L.push([v.id, new Date(v.f).toLocaleString('es-MX'), v.suc, i.sku, i.n, i.talla, i.cant, i.pu * i.cant, v.pago, v.u].map(q).join(','))));
+            const b = new Blob(['\ufeff' + L.join('\r\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
+            a.href = URL.createObjectURL(b); a.download = 'reporte-ventas-' + new Date().toISOString().slice(0, 10) + '.csv';
+            document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+        }
+        if (ok) pintarReporte();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Punto de Venta - Zapatería Don David</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="assets/app.js"></script>
+</head>
+
+<body class="bg-don-fondo text-stone-800 font-sans min-h-screen flex flex-col pb-16 md:pb-0" lang="es">
+
+    <header id="cab"></header>
+
+    <main class="mx-auto max-w-7xl space-y-6 p-4 py-8 flex-1 w-full grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <section class="lg:col-span-2 space-y-4">
+            <div>
+                <h1 class="text-2xl font-bold text-amber-900">Punto de Venta</h1>
+                <p id="sub" class="mt-1 text-sm text-stone-600">Mostrando existencias de tu sucursal asignada</p>
+            </div>
+
+            <div
+                class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-4 rounded-2xl border border-don-borde shadow-sm">
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 uppercase mb-1">Sucursal</label>
+                    <select id="sucV" class="w-full rounded-xl border border-don-input bg-white px-3.5 py-2.5 text-sm"
+                        onchange="cambiaSuc()"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 uppercase mb-1">Buscar por SKU o
+                        nombre</label>
+                    <input id="bSku" type="text" placeholder="Ej. DD-1110..." oninput="pintar()"
+                        class="w-full rounded-xl border border-don-input bg-white px-3.5 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 uppercase mb-1">Filtrar por Marca</label>
+                    <input id="bMarca" type="text" placeholder="Ej. Yukon, Duran..." oninput="pintar()"
+                        class="w-full rounded-xl border border-don-input bg-white px-3.5 py-2.5 text-sm">
+                </div>
+            </div>
+
+            <div id="grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[500px] overflow-y-auto p-1"></div>
+        </section>
+
+        <!-- TICKET DE COMPRA -->
+        <section class="rounded-2xl border border-don-borde bg-white p-6 shadow-sm flex flex-col justify-between">
+            <div>
+                <h2 class="text-lg font-bold text-amber-900 border-b border-don-borde pb-2">Ticket de Compra</h2>
+                <p id="okVenta" role="status"
+                    class="hidden mt-3 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900 font-medium">
+                </p>
+                <p id="errVenta" role="alert"
+                    class="hidden mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 font-medium">
+                </p>
+                <div class="mt-4 overflow-x-auto max-h-60 overflow-y-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="text-xs uppercase text-stone-600 border-b border-don-borde">
+                            <tr>
+                                <th class="py-1">Artículo</th>
+                                <th class="py-1">Talla</th>
+                                <th class="py-1">Cant</th>
+                                <th class="py-1">Subtotal</th>
+                                <th class="py-1"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tk" class="divide-y divide-don-borde"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="border-t border-don-borde pt-4 mt-4 space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 uppercase mb-1">Forma de Pago</label>
+                    <select id="pago" class="w-full rounded-xl border border-don-input bg-white px-3.5 py-2.5 text-sm">
+                        <option value="Efectivo">Efectivo</option>
+                        <option value="Tarjeta de Débito">Tarjeta de Débito</option>
+                        <option value="Tarjeta de Crédito">Tarjeta de Crédito</option>
+                        <option value="Transferencia">Transferencia</option>
+                    </select>
+                </div>
+
+                <div class="flex justify-between items-center text-lg font-bold text-amber-950 pt-2">
+                    <span>Total a Pagar:</span>
+                    <span id="total">$0</span>
+                </div>
+                <button onclick="cobrar()"
+                    class="w-full rounded-xl bg-amber-800 py-3.5 text-sm font-semibold text-white hover:bg-amber-900 transition shadow">
+                    Cobrar y Finalizar Venta
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const ok = panel('ventas');
+        const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        let tk = [];   // ticket: {sku,n,talla,cant,pu}
+        const suc = () => document.getElementById('sucV').value;
+        const enTk = (sku, t) => (tk.find(i => i.sku === sku && i.talla === t) || { cant: 0 }).cant;
+
+        function cambiaSuc() { tk = []; pintar(); pintarTk(); }
+
+        function pintar() {
+            const q = document.getElementById('bSku').value.trim().toLowerCase(), m = document.getElementById('bMarca').value.trim().toLowerCase(), s = suc();
+            const L = P.filter(p => (!q || p.sku.toLowerCase().includes(q) || p.n.toLowerCase().includes(q)) && (!m || p.b.toLowerCase().includes(m)) && pares(p, s) > 0);
+            document.getElementById('grid').innerHTML = L.map(p => {
+                const op = Object.entries(STK[p.sku][s]).filter(([t, c]) => c - enTk(p.sku, +t) > 0).sort((a, b) => a[0] - b[0])
+                    .map(([t, c]) => `<option value="${t}">Talla ${t} (${c - enTk(p.sku, +t)} disp)</option>`).join('');
+                return `<div class="rounded-2xl border border-don-borde bg-don-claro p-4 flex flex-col justify-between gap-3 shadow-xs">
+                    <div>
+                        <div class="flex justify-between items-start">
+                            <span class="text-xs font-mono font-bold text-amber-900">${esc(p.sku)}</span>
+                            <span class="text-xs font-semibold text-stone-600 uppercase">${esc(p.b)} (${esc(p.c)})</span>
+                        </div>
+                        <h3 class="font-semibold text-stone-800 mt-1">${esc(p.n)}</h3>
+                        <p class="text-xs text-stone-600 mt-1">Género: ${esc(p.g)}</p>
+                        <p class="text-sm font-bold text-amber-900 mt-1">${$$(p.p)}</p>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 border-t border-don-borde pt-2">
+                        ${op ? `<select id="t-${p.sku}" class="rounded-xl border border-don-input px-3 py-1.5 text-xs bg-white">${op}</select>
+                        <button onclick="agregar('${p.sku}')" class="bg-amber-800 hover:bg-amber-900 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition">Agregar</button>`
+                        : '<span class="text-xs font-semibold text-stone-600">Todo está en el ticket</span>'}
+                    </div>
+                </div>`;
+            }).join('') || '<p class="sm:col-span-2 bg-white border border-don-borde rounded-2xl p-6 text-sm text-center text-stone-600">No hay productos con existencia que coincidan en esta sucursal.</p>';
+        }
+
+        function msg(id, t) { ['okVenta', 'errVenta'].forEach(x => document.getElementById(x).classList.add('hidden')); if (t) { const e = document.getElementById(id); e.textContent = t; e.classList.remove('hidden'); } }
+
+        function agregar(sku) {
+            msg();
+            const p = P.find(x => x.sku === sku), t = +document.getElementById('t-' + sku).value, it = tk.find(i => i.sku === sku && i.talla === t);
+            if (it) it.cant++; else tk.push({ sku, n: p.n, talla: t, cant: 1, pu: p.p });
+            pintar(); pintarTk();
+        }
+
+        function quitar(i) { tk.splice(i, 1); pintar(); pintarTk(); }
+
+        function pintarTk() {
+            document.getElementById('tk').innerHTML = tk.map((i, k) => `<tr>
+                <td class="py-2 text-xs font-medium">${esc(i.n)}</td><td class="py-2 text-xs">${i.talla}</td><td class="py-2 text-xs">${i.cant}</td>
+                <td class="py-2 text-xs font-semibold">${$$(i.pu * i.cant)}</td>
+                <td class="py-2 text-right"><button onclick="quitar(${k})" aria-label="Quitar del ticket" class="text-red-700 font-bold">✕</button></td></tr>`).join('')
+                || '<tr><td colspan="5" class="py-4 text-xs text-center text-stone-600">El ticket está vacío.</td></tr>';
+            document.getElementById('total').textContent = $$(tk.reduce((a, i) => a + i.pu * i.cant, 0));
+        }
+
+        function cobrar() {
+            if (!tk.length) { msg('errVenta', 'Agrega al menos un artículo al ticket.'); return; }
+            const s = suc();
+            for (const i of tk) if (qty(i.sku, s, i.talla) < i.cant) { msg('errVenta', `Ya no hay existencia suficiente de ${i.n} talla ${i.talla}.`); return; }
+            tk.forEach(i => { ajusta(i.sku, s, i.talla, -i.cant); mov(P.find(p => p.sku === i.sku), s, i.talla, 'Venta', 'Venta en mostrador', i.cant); });
+            const v = venta(s, tk, document.getElementById('pago').value);
+            tk = []; pintar(); pintarTk();
+            msg('okVenta', `Venta realizada. Folio ${v.id} · ${$$(v.total)} · ${v.pago}`);
+        }
+
+        if (ok) {
+            const sel = document.getElementById('sucV');
+            sel.innerHTML = SUC.map((s, i) => act(i) && enSuc(s) ? `<option>${esc(s)}</option>` : '').join('');
+            if (sucU()) { sel.disabled = true; sel.classList.add('bg-stone-100'); } else document.getElementById('sub').textContent = 'Elige la sucursal en la que se realiza la venta';
+            pintar(); pintarTk();
+        }
+    </script>
+</body>
+
+</html>

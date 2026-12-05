@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inicio - Zapatería Don David</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="assets/app.js"></script>
+</head>
+
+<body class="bg-don-fondo text-stone-800 font-sans min-h-screen flex flex-col pb-16 md:pb-0">
+    <header id="cab"></header>
+    <section class="bg-amber-800 text-white">
+        <div class="max-w-6xl mx-auto px-4 py-10 md:py-14 space-y-5">
+            <h1 class="text-3xl md:text-5xl font-bold leading-tight max-w-2xl">Botas, guaraches y calzado de trabajo
+            </h1>
+            <p class="text-amber-50/90 max-w-xl">Consulta modelos, tallas y disponibilidad por sucursal, y aparta con
+                anticipo.</p>
+            <form action="catalogo.html" class="flex gap-2 max-w-xl"><label for="b" class="sr-only">Buscar</label><input
+                    id="b" name="buscar" type="search" placeholder="Busca un modelo, material o SKU"
+                    class="flex-1 rounded-xl px-4 py-3 text-sm text-stone-800"><button
+                    class="bg-amber-200 text-amber-950 font-semibold text-sm px-5 rounded-xl">Buscar</button></form>
+            <div id="chips" class="flex flex-wrap gap-2"></div>
+        </div>
+    </section>
+    <main class="max-w-6xl mx-auto w-full px-4 py-8 space-y-10 flex-1">
+        <section>
+            <div class="flex justify-between items-end mb-3">
+                <h2 class="text-xl font-bold text-amber-900">Más vendidos</h2><a href="catalogo.html"
+                    class="text-sm text-amber-800 font-semibold">Ver todo →</a>
+            </div>
+            <div id="top" class="flex gap-4 overflow-x-auto snap-x pb-2"></div>
+        </section>
+        <section>
+            <h2 class="text-xl font-bold text-amber-900 mb-3">Sugerencias</h2>
+            <div id="sug" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        </section>
+    </main>
+    <footer class="bg-white border-t border-don-borde py-4 text-center text-xs text-stone-600">Zapatería Don David ·
+        Datos de ejemplo · Sin venta en línea</footer>
+    <script>shell('i');
+        [...new Set(P.map(p => p.c))].forEach(c => $('chips').insertAdjacentHTML('beforeend', `<a href="catalogo.html?categoria=${c}" class="bg-white/10 hover:bg-amber-200 hover:text-amber-950 border border-amber-200 text-sm font-semibold px-4 py-2 rounded-full transition">${c}</a>`));
+        $('top').innerHTML = P.filter(p => p.top).map(p => `<div class="snap-start min-w-[220px] w-56">${card(p)}</div>`).join('');
+        $('sug').innerHTML = P.filter(p => !p.top && hay(p)).slice(0, 4).map(card).join('');</script>
+</body>
+
+</html>

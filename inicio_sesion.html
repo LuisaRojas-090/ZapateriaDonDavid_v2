@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar sesión - Zapatería Don David</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="assets/app.js"></script>
+</head>
+
+<body class="bg-don-fondo text-stone-800 font-sans min-h-screen flex flex-col justify-center">
+
+    <main class="mx-auto flex w-full max-w-xl flex-col justify-center space-y-6 p-6 py-10">
+        <header class="text-center space-y-2">
+            <a href="inicio.html" class="inline-block bg-amber-800 rounded-2xl px-6 py-3"><img src="assets/logo.png"
+                    alt="Zapatería Don David" class="h-14 w-auto"></a>
+            <p class="text-xs md:text-sm text-stone-600 uppercase tracking-wider font-semibold">Acceso · Demostración
+            </p>
+        </header>
+
+        <section class="relative rounded-2xl border border-don-borde bg-white p-8 md:p-10 shadow-sm space-y-6">
+            <div class="relative space-y-5">
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold text-amber-900">Iniciar sesión</h1>
+                    
+                </div>
+
+                <p id="err" role="alert"
+                    class="hidden rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 font-medium"></p>
+
+                <form id="formLogin" class="space-y-5">
+                    <div>
+                        <label for="usuario"
+                            class="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">Usuario</label>
+                        <input id="usuario" name="usuario" type="text" required placeholder="Ej. admin o vendedor"
+                            autocomplete="username"
+                            class="w-full rounded-xl border border-don-input bg-white px-4 py-3 text-base text-stone-800 placeholder-stone-400 outline-none transition focus:border-amber-700 focus:ring-2 focus:ring-amber-200"
+                            value="admin">
+                    </div>
+
+                    <div>
+                        <label for="password"
+                            class="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">Contraseña</label>
+                        <div class="relative">
+                            <input id="password" name="password" type="password" required placeholder="••••••••"
+                                autocomplete="current-password"
+                                class="w-full rounded-xl border border-don-input bg-white px-4 py-3 text-base text-stone-800 placeholder-stone-400 outline-none transition focus:border-amber-700 focus:ring-2 focus:ring-amber-200 pr-24"
+                                value="123456">
+                            <button type="button" id="verPassword" aria-pressed="false"
+                                class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-amber-800 hover:text-amber-950 focus:outline-none transition uppercase tracking-wider">
+                                Mostrar
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit"
+                        class="w-full rounded-xl bg-amber-800 px-6 py-3.5 text-base font-semibold text-white shadow transition hover:bg-amber-900 active:bg-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-300">
+                        Iniciar sesión
+                    </button>
+                </form>
+
+                <p class="text-sm text-center">¿Eres cliente y no tienes cuenta? <a href="registro.html"
+                        class="text-amber-800 font-semibold underline">Crear cuenta</a></p>
+
+                
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const campo = document.getElementById('password');
+        const boton = document.getElementById('verPassword');
+
+        boton.addEventListener('click', () => {
+            const visible = campo.type === 'text';
+            campo.type = visible ? 'password' : 'text';
+            boton.textContent = visible ? 'Mostrar' : 'Ocultar';
+            boton.setAttribute('aria-pressed', String(!visible));
+        });
+
+        document.getElementById('formLogin').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = document.getElementById('usuario').value.trim().toLowerCase(), er = document.getElementById('err');
+            let r;
+            if (USERS[u]) r = USERS[u].rol; else if (CL()[u]) r = 'cliente';
+            else { er.textContent = 'Ese usuario no existe. Si eres cliente, crea tu cuenta.'; er.classList.remove('hidden'); return; }
+            sessionStorage.setItem('usuario', u); sessionStorage.setItem('rol', r); sessionStorage.removeItem('trabajo');
+            const nx = new URLSearchParams(location.search).get('next');
+            location.href = r === 'cliente' ? (nx && /^[\w-]+\.html/.test(nx) ? nx : 'catalogo.html') : (r === 'ven' ? 'ventas.html' : 'informes.html');
+        });
+    </script>
+</body>
+
+</html>

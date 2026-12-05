@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario - Zapatería Don David</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="assets/app.js"></script>
+    <style>
+        dialog::backdrop {
+            background: rgb(41 37 36 / 0.5);
+        }
+    </style>
+</head>
+
+<body class="bg-don-fondo text-stone-800 font-sans min-h-screen flex flex-col pb-16 md:pb-0" lang="es">
+
+    <header id="cab"></header>
+
+    <main class="mx-auto max-w-6xl space-y-6 p-4 py-8 flex-1 w-full">
+        <div>
+            <h1 class="text-2xl font-bold text-amber-900">Control de Inventario</h1>
+            <p class="mt-1 text-sm text-stone-600">Consulta la existencia por sucursal, categorías y tallas</p>
+        </div>
+
+        <section class="grid gap-4 sm:grid-cols-2">
+            <div class="rounded-2xl border border-don-borde bg-white p-5 shadow-sm">
+                <p class="border-b border-don-borde pb-2 text-xs font-semibold uppercase tracking-wide text-stone-600">
+                    Productos</p>
+                <p id="nProd" class="mt-3 text-3xl font-bold text-amber-900">0</p>
+            </div>
+            <div class="rounded-2xl border border-don-borde bg-white p-5 shadow-sm">
+                <p class="border-b border-don-borde pb-2 text-xs font-semibold uppercase tracking-wide text-stone-600">
+                    Pares en stock</p>
+                <p id="nPares" class="mt-3 text-3xl font-bold text-amber-900">0</p>
+            </div>
+        </section>
+
+        <section class="rounded-2xl border border-don-borde bg-white p-6 shadow-sm">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-amber-900">Productos en inventario</h2>
+                    <span id="nFilas" class="text-sm text-stone-600">0 productos</span>
+                </div>
+                <button type="button" onclick="abrirModalAgregar()"
+                    class="rounded-xl bg-amber-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-amber-900 transition">Agregar
+                    Producto</button>
+            </div>
+
+            <div class="mt-4 overflow-x-auto rounded-xl border border-don-borde">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-don-claro text-xs uppercase text-stone-600">
+                        <tr>
+                            <th class="p-3 font-semibold">Imagen</th>
+                            <th class="p-3 font-semibold">SKU / Marca</th>
+                            <th class="p-3 font-semibold">Categoría / Género</th>
+                            <th class="p-3 font-semibold">Descripción</th>
+                            <th class="p-3 font-semibold">Desglose Tallas / Stock</th>
+                            <th class="p-3 font-semibold">Sucursal</th>
+                            <th class="p-3 font-semibold">Precio</th>
+                            <th class="p-3 font-semibold text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbInv" class="divide-y divide-don-borde"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal: Agregar / Editar Producto -->
+    <dialog id="ventanaAgregar" class="m-auto w-full max-w-2xl rounded-2xl bg-transparent p-0 text-stone-800">
+        <div class="relative rounded-2xl border border-don-borde bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between mb-4">
+                <div>
+                    <h2 id="modalTitulo" class="text-lg font-bold text-amber-900">Agregar nuevo producto</h2>
+                    <p class="text-sm text-stone-600">Ingresa los datos, categoría, género, sucursal, descripción,
+                        imágenes y tallas</p>
+                </div>
+                <button type="button" onclick="cerrarModal()"
+                    class="text-stone-500 hover:text-amber-900 font-bold">✕</button>
+            </div>
+
+            <form id="formAgregar" class="grid gap-3 sm:grid-cols-2" onsubmit="guardar(event)">
+                <p id="errForm" role="alert"
+                    class="hidden sm:col-span-2 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 font-medium">
+                </p>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 uppercase">SKU</label>
+                    <input id="sku" type="text" placeholder="Ej. DD-1050"
+                        class="mt-1 w-full rounded-xl border border-don-input bg-white px-3.5 py-2.5 text-sm" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 uppercase">Marca</label>
+                    <input id="marca" type="text" list="listaMarcas" placeholder="Ej. Yukon, Duran..."
+                        class="mt-1 w-full rounded-xl border border-don-input bg-white px-3.5 py-2.5 text-sm" required>
+                    <datalist id="listaMarcas"></datalist>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 uppercase">Categoría</label>
+                    <select id="categoria"
+                        class="mt-1 w-full rounded-xl border border-don-input bg-white px-3.5 py-2.5 text-sm" required>
+                        <option value="">Selecciona categoría</option>
+                        <option value="Casual">Casual</option>
+                        <option value="Trabajo">Trabajo</option>
+                        <option value="Vaquera">Vaquera</option>
+                        <option value="Guarache">Guarache</option>
+                        <option value="Fútbol">Fútbol</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 uppercase">Género</label>
+                    <select id="genero"
+                        class="mt-1 w-full rounded-xl border border-don-input bg-white px-3.5 py-2.5 text-sm" required>
+                        <option value="">Selecciona género</option>
+                        <option value="Caballero">Caballero</option>
+                        <option value="Dama">Dama</option>
+                        <option value="Unisex">Unisex</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 uppercase">Sucursal</label>
+                    <select id="sucursal"
+                        class="mt-1 w-full rounded-xl border border-don-input bg-white px-3.5 py-2.5 text-sm"
+                        required></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 uppercase">Precio de Venta ($)</label>
+                    <input id="precio" type="number" min="0" step="0.01" placeholder="Ej. 799.00"
+                        class="mt-1 w-full rounded-xl border border-don-input bg-white px-3.5 py-2.5 text-sm" required>
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-stone-600 uppercase">Descripción del Producto</label>
+                    <textarea id="descripcion" rows="2"
+                        placeholder="Ej. Calzado cómodo con detalles en costura reforzada..."
+                        class="mt-1 w-full rounded-xl border border-don-input bg-white px-3.5 py-2.5 text-sm resize-none"></textarea>
+                </div>
+
+                <div id="bloqueImg"
+                    class="sm:col-span-2 border-t border-don-borde pt-3 mt-1 space-y-3 bg-don-claro p-4 rounded-xl border">
+                    <label class="text-xs font-bold text-amber-900 uppercase block">Galería de Imágenes del
+                        Producto</label>
+                    <p class="text-xs text-stone-600">Solo el administrador sube fotos. Se reducen a 800 px y se ven en
+                        el catálogo.</p>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">Imagen Principal</label>
+                        <div class="flex items-center gap-3">
+                            <label
+                                class="cursor-pointer bg-amber-800 hover:bg-amber-900 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition shadow-sm">
+                                Seleccionar archivo
+                                <input type="file" accept="image/*" class="hidden"
+                                    onchange="actualizarNombreArchivo(this, 'txt-principal', 0)">
+                            </label>
+                            <img id="vp0" alt="" class="hidden w-10 h-10 object-cover rounded border border-don-borde">
+                            <span id="txt-principal" class="text-xs text-stone-600 italic">Ningún archivo
+                                seleccionado</span>
+                            <button type="button" onclick="quitaImg(0)"
+                                class="text-xs text-red-800 font-semibold underline">Quitar</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-stone-600 mb-1">Miniatura 1</label>
+                            <div class="flex flex-col gap-1">
+                                <label
+                                    class="cursor-pointer bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-semibold px-3 py-2 rounded-xl transition text-center shadow-xs">
+                                    Examinar...
+                                    <input type="file" accept="image/*" class="hidden"
+                                        onchange="actualizarNombreArchivo(this, 'txt-mini1', 1)">
+                                </label>
+                                <img id="vp1" alt=""
+                                    class="hidden w-10 h-10 object-cover rounded border border-don-borde">
+                                <span id="txt-mini1" class="text-[11px] text-stone-600 truncate italic">Sin
+                                    archivo</span>
+                                <button type="button" onclick="quitaImg(1)"
+                                    class="text-[11px] text-red-800 font-semibold underline text-left">Quitar</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-stone-600 mb-1">Miniatura 2</label>
+                            <div class="flex flex-col gap-1">
+                                <label
+                                    class="cursor-pointer bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-semibold px-3 py-2 rounded-xl transition text-center shadow-xs">
+                                    Examinar...
+                                    <input type="file" accept="image/*" class="hidden"
+                                        onchange="actualizarNombreArchivo(this, 'txt-mini2', 2)">
+                                </label>
+                                <img id="vp2" alt=""
+                                    class="hidden w-10 h-10 object-cover rounded border border-don-borde">
+                                <span id="txt-mini2" class="text-[11px] text-stone-600 truncate italic">Sin
+                                    archivo</span>
+                                <button type="button" onclick="quitaImg(2)"
+                                    class="text-[11px] text-red-800 font-semibold underline text-left">Quitar</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-stone-600 mb-1">Miniatura 3</label>
+                            <div class="flex flex-col gap-1">
+                                <label
+                                    class="cursor-pointer bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-semibold px-3 py-2 rounded-xl transition text-center shadow-xs">
+                                    Examinar...
+                                    <input type="file" accept="image/*" class="hidden"
+                                        onchange="actualizarNombreArchivo(this, 'txt-mini3', 3)">
+                                </label>
+                                <img id="vp3" alt=""
+                                    class="hidden w-10 h-10 object-cover rounded border border-don-borde">
+                                <span id="txt-mini3" class="text-[11px] text-stone-600 truncate italic">Sin
+                                    archivo</span>
+                                <button type="button" onclick="quitaImg(3)"
+                                    class="text-[11px] text-red-800 font-semibold underline text-left">Quitar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sm:col-span-2 border-t border-don-borde pt-3 mt-1">
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-xs font-bold text-amber-900 uppercase">Existencias por Talla</label>
+                        <button type="button" onclick="agregarFilaTalla()"
+                            class="bg-amber-100 text-amber-900 hover:bg-amber-200 px-3 py-1.5 rounded-xl text-xs font-semibold transition">+
+                            Agregar Talla</button>
+                    </div>
+                    <div id="contenedorTallas" class="space-y-2 max-h-36 overflow-y-auto p-1"></div>
+                </div>
+
+                <div class="flex gap-3 sm:col-span-2 pt-3">
+                    <button type="submit"
+                        class="rounded-xl bg-amber-800 px-5 py-3 text-sm font-semibold text-white hover:bg-amber-900 transition flex-1 shadow">Guardar
+                        Producto</button>
+                    <button type="button" onclick="cerrarModal()"
+                        class="rounded-xl border border-amber-800 px-5 py-3 text-sm font-semibold text-amber-900 hover:bg-amber-100">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <script>
+        const ok = panel('inventario');
+        const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const ICO = { Casual: '👞', Trabajo: '🥾', Vaquera: '🥾', Guarache: '👡', 'Fútbol': '⚽' };
+        const esAdmin = rolU() === 'admin';
+        let edit = null;          // {sku, suc} cuando se edita; null cuando se agrega
+        let fotos = ['', '', '', ''];   // ranuras de imagen en edición (dataURL)
+
+        function filas() {
+            const R = [];
+            P.forEach(p => SUC.forEach((s, i) => { if (enSuc(s) && pares(p, s) > 0) R.push({ p, s, i }); }));
+            return R;
+        }
+
+        function pintar() {
+            const R = filas();
+            document.getElementById('nProd').textContent = new Set(R.map(r => r.p.sku)).size;
+            document.getElementById('nPares').textContent = R.reduce((a, r) => a + pares(r.p, r.s), 0);
+            document.getElementById('nFilas').textContent = R.length + (R.length === 1 ? ' producto' : ' productos');
+            document.getElementById('tbInv').innerHTML = R.map(({ p, s }) => {
+                const f = imgs(p.sku)[0];
+                const T = Object.entries(STK[p.sku][s]).filter(([t, q]) => q > 0).sort((a, b) => a[0] - b[0])
+                    .map(([t, q]) => `<span class="bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded text-xs mr-1 inline-block">T${t}: ${q}</span>`).join('');
+                return `<tr class="transition hover:bg-don-claro">
+                    <td class="p-3"><div class="w-10 h-10 rounded-lg bg-stone-200 flex items-center justify-center text-xs text-stone-600 font-bold overflow-hidden">${f ? `<img src="${f}" alt="" class="w-full h-full object-cover">` : (ICO[p.c] || '👟')}</div></td>
+                    <td class="p-3"><span class="font-mono text-xs text-amber-900 font-bold block">${esc(p.sku)}</span><span class="text-stone-800 font-medium">${esc(p.b)}</span></td>
+                    <td class="p-3 text-xs font-medium">${esc(p.c)}<br><span class="text-stone-500">${esc(p.g)}</span></td>
+                    <td class="p-3 text-xs text-stone-600 max-w-xs truncate">${esc(p.desc || p.n)}</td>
+                    <td class="p-3">${T}</td>
+                    <td class="p-3">${esc(s)}</td>
+                    <td class="p-3 font-semibold text-amber-900">${$$(p.p)}</td>
+                    <td class="p-3 text-center space-x-1">
+                        <button onclick="abrirModalEditar('${p.sku}','${s}')" class="bg-amber-100 text-amber-800 px-2.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-amber-200">Editar</button>
+                        <button onclick="eliminar('${p.sku}','${s}')" class="bg-red-100 text-red-800 px-2.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-red-200">Eliminar</button>
+                    </td></tr>`;
+            }).join('') || '<tr><td colspan="8" class="p-6 text-center text-sm text-stone-600">No hay productos con existencia. Usa “Agregar Producto”.</td></tr>';
+        }
+
+        function prepararForm() {
+            document.getElementById('listaMarcas').innerHTML = [...new Set(P.map(p => p.b))].map(m => `<option value="${esc(m)}">`).join('');
+            const sel = document.getElementById('sucursal');
+            sel.innerHTML = '<option value="">Selecciona sucursal</option>' + SUC.map((s, i) => act(i) && enSuc(s) ? `<option value="${esc(s)}">${esc(s)}</option>` : '').join('');
+            if (sucU()) { sel.value = sucU(); sel.disabled = true; } else sel.disabled = false;
+            document.getElementById('bloqueImg').classList.toggle('hidden', !esAdmin);
+            document.getElementById('errForm').classList.add('hidden');
+        }
+
+        function pintarFotos() {
+            const N = ['txt-principal', 'txt-mini1', 'txt-mini2', 'txt-mini3'];
+            fotos.forEach((f, i) => {
+                const v = document.getElementById('vp' + i), t = document.getElementById(N[i]);
+                v.classList.toggle('hidden', !f); if (f) v.src = f;
+                if (!t.dataset.nombre) t.textContent = f ? 'Imagen cargada' : (i === 0 ? 'Ningún archivo seleccionado' : 'Sin archivo');
+                t.classList.toggle('italic', !t.dataset.nombre);
+            });
+        }
+
+        function filaTalla(t = '', c = '') {
+            return `<div class="flex gap-2 items-center fila-talla bg-don-claro p-2.5 rounded-xl border border-don-borde">
+                <input type="text" inputmode="numeric" placeholder="Talla (ej. 25)" value="${t}" class="input-talla w-1/2 rounded-xl border border-don-input bg-white px-3.5 py-2 text-sm" required>
+                <input type="number" min="1" placeholder="Pares" value="${c}" class="input-cantidad w-1/2 rounded-xl border border-don-input bg-white px-3.5 py-2 text-sm" required>
+                <button type="button" onclick="this.parentElement.remove()" class="text-red-700 font-bold px-2" aria-label="Quitar talla">✕</button></div>`;
+        }
+
+        function abrirModalAgregar() {
+            edit = null; fotos = ['', '', '', ''];
+            document.getElementById('modalTitulo').textContent = 'Agregar nuevo producto';
+            document.getElementById('formAgregar').reset();
+            prepararForm();
+            document.getElementById('sku').disabled = false;
+            document.querySelectorAll('[id^=txt-]').forEach(e => delete e.dataset.nombre);
+            pintarFotos();
+            document.getElementById('contenedorTallas').innerHTML = filaTalla();
+            document.getElementById('ventanaAgregar').showModal();
+        }
+
+        function abrirModalEditar(sku, suc) {
+            const p = P.find(x => x.sku === sku); edit = { sku, suc };
+            document.getElementById('modalTitulo').textContent = 'Editar producto y tallas';
+            document.getElementById('formAgregar').reset();
+            prepararForm();
+            document.getElementById('sku').value = sku; document.getElementById('sku').disabled = true;
+            document.getElementById('marca').value = p.b; document.getElementById('categoria').value = p.c;
+            document.getElementById('genero').value = p.g; document.getElementById('precio').value = p.p;
+            document.getElementById('descripcion').value = p.desc || '';
+            document.getElementById('sucursal').value = suc; document.getElementById('sucursal').disabled = true;
+            fotos = imgS(sku);
+            document.querySelectorAll('[id^=txt-]').forEach(e => delete e.dataset.nombre);
+            pintarFotos();
+            document.getElementById('contenedorTallas').innerHTML = Object.entries(STK[sku][suc]).filter(([t, q]) => q > 0).sort((a, b) => a[0] - b[0]).map(([t, q]) => filaTalla(t, q)).join('');
+            document.getElementById('ventanaAgregar').showModal();
+        }
+
+        function cerrarModal() { document.getElementById('ventanaAgregar').close(); }
+
+        function agregarFilaTalla(tallaVal = '', cantidadVal = '') {
+            document.getElementById('contenedorTallas').insertAdjacentHTML('beforeend', filaTalla(tallaVal, cantidadVal));
+        }
+
+        function redim(f) {
+            return new Promise((res, rej) => {
+                const i = new Image(); i.onerror = () => rej();
+                i.onload = () => {
+                    const k = Math.min(1, 800 / Math.max(i.width, i.height)), c = document.createElement('canvas');
+                    c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+                    URL.revokeObjectURL(i.src); res(c.toDataURL('image/jpeg', .8));
+                };
+                i.src = URL.createObjectURL(f);
+            });
+        }
+
+        async function actualizarNombreArchivo(input, idTexto, slot) {
+            const span = document.getElementById(idTexto);
+            if (input.files && input.files.length > 0) {
+                try { fotos[slot] = await redim(input.files[0]); } catch (e) { alert('No se pudo leer la imagen.'); input.value = ''; return; }
+                span.dataset.nombre = '1'; span.textContent = input.files[0].name;
+                span.classList.remove('italic'); span.classList.add('font-medium', 'text-stone-800');
+            }
+            pintarFotos();
+        }
+
+        function quitaImg(slot) {
+            fotos[slot] = ''; const t = document.getElementById(['txt-principal', 'txt-mini1', 'txt-mini2', 'txt-mini3'][slot]); delete t.dataset.nombre; pintarFotos();
+        }
+
+        function guardar(e) {
+            e.preventDefault();
+            const err = m => { const x = document.getElementById('errForm'); x.textContent = m; x.classList.remove('hidden'); x.scrollIntoView({ block: 'nearest' }); };
+            const v = id => document.getElementById(id).value.trim();
+            const sku = v('sku').toUpperCase(), suc = v('sucursal'), precio = +v('precio');
+            if (!suc) return err('Selecciona la sucursal.');
+            if (!(precio > 0)) return err('El precio debe ser mayor a 0.');
+            const T = {};
+            for (const f of document.querySelectorAll('.fila-talla')) {
+                const t = parseInt(f.querySelector('.input-talla').value, 10), q = parseInt(f.querySelector('.input-cantidad').value, 10);
+                if (!(t >= 18 && t <= 35)) return err('Cada talla debe ser un número entre 18 y 35.');
+                if (!(q >= 1)) return err('Cada talla necesita al menos 1 par.');
+                if (T[t]) return err('La talla ' + t + ' está repetida.');
+                T[t] = q;
+            }
+            if (!Object.keys(T).length) return err('Agrega al menos una talla con existencia.');
+            let p = P.find(x => x.sku === sku);
+            const datos = { b: v('marca'), c: v('categoria'), g: v('genero'), p: precio, desc: v('descripcion') };
+            if (!p) {
+                const n = (datos.desc.split(/[.,]/)[0] || '').slice(0, 45) || (datos.c + ' ' + datos.b);
+                p = { sku, n, m: 'Sin especificar', t: [], s: [], ...datos };
+                P.push(p);
+                const X = JL('prod_extra', []); X.push({ sku, n, m: p.m, t: [], ...datos }); localStorage.setItem('prod_extra', JSON.stringify(X));
+            } else Object.assign(p, datos);
+            p.t = [...new Set([...p.t, ...Object.keys(T).map(Number)])].sort((a, b) => a - b);
+            const O = JL('ov', {}); O[sku] = { ...(O[sku] || {}), ...datos, t: p.t }; localStorage.setItem('ov', JSON.stringify(O));
+            STK[sku] = STK[sku] || {}; const prev = { ...(STK[sku][suc] || {}) };
+            if (edit) STK[sku][suc] = {};            // editar = reemplaza las tallas de esta sucursal
+            STK[sku][suc] = STK[sku][suc] || {};
+            Object.entries(T).forEach(([t, q]) => { STK[sku][suc][t] = edit ? q : (STK[sku][suc][t] || 0) + q; });
+            const todas = new Set([...Object.keys(prev), ...Object.keys(STK[sku][suc])]);
+            todas.forEach(t => {
+                const d = (STK[sku][suc][t] || 0) - (prev[t] || 0);
+                if (d) mov(p, suc, +t, d > 0 ? 'Entrada' : 'Salida', edit ? 'Ajuste desde edición' : 'Alta / entrada de mercancía', Math.abs(d));
+            });
+            gstk();
+            if (esAdmin) { const I = JL('imgs', {}); I[sku] = fotos; try { localStorage.setItem('imgs', JSON.stringify(I)); } catch (x) { alert('No hay espacio en el navegador para tantas fotos; se guardó lo demás.'); } }
+            cerrarModal(); pintar();
+        }
+
+        function eliminar(sku, suc) {
+            const p = P.find(x => x.sku === sku);
+            if (!confirm(`¿Dar de baja todas las existencias de ${p.n} en ${suc}? El modelo seguirá en el catálogo como agotado en esa sucursal.`)) return;
+            Object.entries(STK[sku][suc]).forEach(([t, q]) => { if (q > 0) mov(p, suc, +t, 'Salida', 'Baja de producto', q); });
+            STK[sku][suc] = {}; gstk(); pintar();
+        }
+
+        if (ok) pintar();
+    </script>
+</body>
+
+</html>
